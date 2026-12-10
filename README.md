@@ -12,6 +12,8 @@ Formerly called pdrive: upgrading keeps your settings and sync state.
 - **Tray icon** showing the state (synced, syncing, paused, needs you, error).
 - **Settings**: sign in/out, install or update the CLI (verified against Proton's checksums), start at
   login.
+- **Updates**: tells you when a new NucleoDrive is released on GitHub; the AppImage updates itself in one
+  click (checked against the release's `SHA256SUMS`).
 
 <p align="center">
 <picture><source media="(prefers-color-scheme: dark)" srcset="nucleodrive-net/docs/screenshots/readme-sync-dark.png"><img src="nucleodrive-net/docs/screenshots/readme-sync-light.png" alt="NucleoDrive's Sync page: Drive folders with on/off switches, the sync folder and when Drive was last checked" width="720"></picture>

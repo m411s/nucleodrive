@@ -55,7 +55,8 @@ public sealed class App : Application
         var ui = new WindowServices(() => ShowWindow(), () => _window);
         var appearance = new Appearance(new ThemeStore(paths.ConfigDir), t => RequestedThemeVariant = Appearance.VariantFor(t));
         RequestedThemeVariant = Appearance.VariantFor(appearance.Theme); // before any window opens
-        var settings = new SettingsViewModel(cli, drive, startup, daemon, ui, ui, appearance);
+        var updater = AppUpdater.ForCurrentProcess(http, paths);
+        var settings = new SettingsViewModel(cli, drive, startup, daemon, ui, ui, appearance, updater);
         _vm = new MainWindowViewModel(
             new BrowserViewModel(drive, ui, ui),
             new BackupViewModel(daemon, ui, ui, a => Dispatcher.UIThread.Post(a)),
@@ -65,14 +66,22 @@ public sealed class App : Application
         _showSetup = () => ShowSetup(new SetupViewModel(cli, drive, syncSetup, startup, setupState, daemon, ui), _vm);
         settings.ShowSetup = _showSetup;
         settings.ShowAbout = ShowAbout;
+        settings.OpenUrl = OpenInFileManager; // xdg-open
+        settings.RestartApp = async () =>
+        {
+            await updater.RestartAsync(_trayMode, showWindow: _window is { IsVisible: true });
+            Quit(desktop);
+        };
 
         _tray = new TrayController(this, daemon, () => ShowWindow(), () => Quit(desktop), OpenInFileManager, ShowAbout, ShowSettings,
             () => ShowPage(MainWindowViewModel.SyncPage));
+        WatchForUpdates(settings, ui);
         _monitor.Start();
         _singleInstance = SingleInstance.Listen(paths.AppSocket, () => Dispatcher.UIThread.Post(() => ShowWindow()));
         desktop.Exit += (_, _) => Cleanup();
 
-        if (!_trayMode)
+        // --show: an update restarted the tray app while its window was open.
+        if (!_trayMode || desktop.Args?.Contains("--show") == true)
             ShowWindow();
 
 
@@ -82,6 +91,28 @@ public sealed class App : Application
             if (setupState.ShouldRun(await syncSetup.CurrentAsync()))
                 _showSetup();
         });
+    }
+
+    private static readonly TimeSpan UpdateCheckInterval = TimeSpan.FromHours(12);
+    private DispatcherTimer? _updateTimer;
+
+    /// <summary>Checks GitHub a minute after start and then twice a day (if allowed in Settings), and shows a newer
+    /// version in the tray menu and, if the window is open, as a message.</summary>
+    private void WatchForUpdates(SettingsViewModel settings, IToaster toast)
+    {
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(SettingsViewModel.AvailableUpdate))
+                return;
+            var version = settings.AvailableUpdate?.Version.ToString(3);
+            _tray?.SetUpdate(version is null ? null : $"Update to NucleoDrive {version}…");
+            if (version is not null)
+                toast.Show($"NucleoDrive {version} is available. Settings › NucleoDrive updates.");
+        };
+        DispatcherTimer.RunOnce(() => _ = settings.CheckForAppUpdateAsync(manual: false), TimeSpan.FromMinutes(1));
+        _updateTimer = new DispatcherTimer(UpdateCheckInterval, DispatcherPriority.Background,
+            (_, _) => _ = settings.CheckForAppUpdateAsync(manual: false));
+        _updateTimer.Start();
     }
 
     private Action _showSetup = () => { };
@@ -198,6 +229,7 @@ public sealed class App : Application
 
     private void Cleanup()
     {
+        _updateTimer?.Stop();
         _tray?.Dispose();
         _singleInstance?.Dispose();
         _monitor?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(2));

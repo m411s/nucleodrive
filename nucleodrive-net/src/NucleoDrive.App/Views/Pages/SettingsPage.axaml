@@ -78,6 +78,35 @@
           </StackPanel>
       </Expander>
 
+      <!-- NucleoDrive updates -->
+      <Border Classes="card" Padding="6" IsVisible="{Binding HasUpdater}">
+        <StackPanel>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Path Classes="icon tint" Margin="0,0,12,0" VerticalAlignment="Top" Data="{StaticResource Icon.Download}" />
+              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                <TextBlock Text="NucleoDrive updates" />
+                <TextBlock Classes="muted small" Text="{Binding AppUpdateStatus}" TextWrapping="Wrap" />
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding AppUpdateBusy}" Margin="0,6,0,0" />
+              </StackPanel>
+              <Button Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Command="{Binding AppUpdateCommand}"
+                      Content="{Binding AppUpdateLabel}" />
+            </Grid>
+          </Border>
+          <Border Classes="row">
+            <DockPanel>
+              <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding AutoCheckUpdates}" OnContent="" OffContent="" MinWidth="0" />
+              <Path Classes="icon tint" Margin="0,0,12,0" Data="{StaticResource Icon.Github}" />
+              <StackPanel VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="Check for updates automatically" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap"
+                           Text="Asks GitHub for the latest release when NucleoDrive starts and twice a day. Nothing is installed without asking." />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+
       <!-- appearance -->
       <Border Classes="card" IsVisible="{Binding HasAppearance}">
         <Grid ColumnDefinitions="Auto,*,Auto">

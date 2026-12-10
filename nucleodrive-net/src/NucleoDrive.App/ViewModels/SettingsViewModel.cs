@@ -6,8 +6,8 @@ using NucleoDrive.Ipc;
 
 namespace NucleoDrive.App.ViewModels;
 
-/// <summary>The Settings page: the proton-drive CLI (install/update), the Proton account (sign in/out)
-/// and what starts at login (the tray, and the background service that syncs).</summary>
+/// <summary>The Settings page: the proton-drive CLI (install/update), the Proton account (sign in/out),
+/// what starts at login (the tray, and the background service that syncs) and NucleoDrive's own updates.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly ICliSetup _cli;
@@ -50,11 +50,24 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _accountBusy;
 
     private readonly IAppearance? _appearance;
+    private readonly IAppUpdater? _updater;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AppUpdateLabel))]
+    private AppRelease? _availableUpdate;
+
+    [ObservableProperty] private string _appUpdateStatus = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AppUpdateCommand))]
+    private bool _appUpdateBusy;
 
     public SettingsViewModel(ICliSetup cli, DriveClientProvider provider, IStartupSettings startup, IDaemonControl daemon,
-        IDialogs dialogs, IToaster toast, IAppearance? appearance = null)
+        IDialogs dialogs, IToaster toast, IAppearance? appearance = null, IAppUpdater? updater = null)
     {
         _appearance = appearance;
+        _updater = updater;
+        _appUpdateStatus = DescribeAppVersion();
         _cli = cli;
         _provider = provider;
         _startup = startup;
@@ -123,6 +136,120 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool ServiceInstalled => _serviceEnabled is not null;
 
+    public bool HasUpdater => _updater is not null;
+
+    /// <summary>Check GitHub for a new NucleoDrive on its own (at start, then twice a day).</summary>
+    public bool AutoCheckUpdates
+    {
+        get => _updater?.AutoCheck ?? false;
+        set
+        {
+            if (_updater is null || value == _updater.AutoCheck)
+                return;
+            try
+            {
+                _updater.AutoCheck = value;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                _toast.Show("Couldn't save the setting: " + e.Message, error: true);
+            }
+            OnPropertyChanged();
+            if (!AppUpdateBusy)
+                AppUpdateStatus = DescribeAppVersion();
+        }
+    }
+
+    public string AppUpdateLabel => AvailableUpdate is not { } r ? "Check for updates"
+        : CanInstallUpdate(r) ? $"Update to {r.Version.ToString(3)}"
+        : $"Download {r.Version.ToString(3)}";
+
+    /// <summary>Opens a link in the browser (set by the app).</summary>
+    public Action<string>? OpenUrl { get; set; }
+
+    /// <summary>Starts the new version and quits, after an update was installed (set by the app).</summary>
+    public Func<Task>? RestartApp { get; set; }
+
+    private bool CanInstallUpdate(AppRelease r) => _updater?.CanInstall == true && r.AppImageUrl is not null && r.ChecksumsUrl is not null;
+
+    private string DescribeAppVersion()
+    {
+        if (_updater is null)
+            return "";
+        var current = _updater.Current.ToString(3);
+        if (AvailableUpdate is not { } r)
+            return _updater.AutoCheck ? $"Version {current}." : $"Version {current}. Automatic update checks are off.";
+        var next = r.Version.ToString(3);
+        return CanInstallUpdate(r) ? $"Version {current}; {next} is available."
+            : _updater.Kind == InstallKind.Deb ? $"Version {current}; {next} is available. Download the .deb and install it with apt."
+            : $"Version {current}; {next} is available on GitHub.";
+    }
+
+    /// <summary>Asks GitHub for a newer NucleoDrive. Unless <paramref name="manual"/>, only if automatic checks are on.</summary>
+    public async Task CheckForAppUpdateAsync(bool manual)
+    {
+        if (_updater is null || AppUpdateBusy || (!manual && !_updater.AutoCheck))
+            return;
+        AppUpdateBusy = true;
+        if (manual)
+            AppUpdateStatus = "Checking for updates…";
+        try
+        {
+            AvailableUpdate = await _updater.FindNewerAsync();
+            AppUpdateStatus = AvailableUpdate is null && manual ? $"Version {_updater.Current.ToString(3)} (latest)." : DescribeAppVersion();
+        }
+        catch (AppUpdateException e)
+        {
+            if (manual)
+                AppUpdateStatus = e.Message;
+        }
+        finally
+        {
+            AppUpdateBusy = false;
+        }
+    }
+
+    private bool CanAppUpdate => !AppUpdateBusy;
+
+    [RelayCommand(CanExecute = nameof(CanAppUpdate))]
+    private async Task AppUpdateAsync()
+    {
+        if (_updater is null)
+            return;
+        if (AvailableUpdate is not { } release)
+        {
+            await CheckForAppUpdateAsync(manual: true);
+            return;
+        }
+        if (!CanInstallUpdate(release))
+        {
+            OpenUrl?.Invoke(release.Page.AbsoluteUri);
+            return;
+        }
+        var version = release.Version.ToString(3);
+        if (!await _dialogs.ConfirmAsync($"Update to NucleoDrive {version}?",
+                "NucleoDrive downloads the new AppImage from GitHub, checks it against the release's checksums, and restarts. " +
+                "Sync picks up where it left off.", "Update and restart", "Not now"))
+            return;
+        AppUpdateBusy = true;
+        try
+        {
+            await _updater.InstallAsync(release, new Progress<string>(m => AppUpdateStatus = m));
+            AppUpdateStatus = $"NucleoDrive {version} is installed. Restarting…";
+            if (RestartApp is not null)
+                await RestartApp();
+        }
+        catch (AppUpdateException e)
+        {
+            AppUpdateStatus = e.Message;
+            _toast.Show(e.Message, error: true);
+        }
+        finally
+        {
+            AppUpdateBusy = false;
+        }
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {
@@ -134,6 +261,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         await RefreshCliAsync();
         await RefreshAccountAsync();
+        await CheckForAppUpdateAsync(manual: false);
     }
 
     private async Task RefreshCliAsync()

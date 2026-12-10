@@ -18,6 +18,7 @@ public sealed class TrayController : IDisposable
     private readonly NativeMenuItem _pause = new("Pause");
     private readonly NativeMenuItem _openSync = new("Open sync folder");
     private readonly NativeMenuItem _review = new("Review deletions…");
+    private readonly NativeMenuItem _update = new();
     private readonly DispatcherTimer _clock;
 
     public TrayController(Application app, IDaemonControl daemon, Action showWindow, Action quit, Action<string> openFolder, Action showAbout,
@@ -25,6 +26,7 @@ public sealed class TrayController : IDisposable
     {
         _daemon = daemon;
         _review.Click += (_, _) => showSync();
+        _update.Click += (_, _) => showSettings();
         _openSync.Click += (_, _) =>
         {
             if (_daemon.Status.Sync is { LocalRoot.Length: > 0 } sync)
@@ -88,6 +90,20 @@ public sealed class TrayController : IDisposable
         {
             items.Remove(_review);
         }
+    }
+
+    /// <summary>"Update to NucleoDrive x.y.z…" above Settings while a newer version is out; null removes it.</summary>
+    public void SetUpdate(string? label)
+    {
+        var items = _icon.Menu!.Items;
+        if (label is null)
+        {
+            items.Remove(_update);
+            return;
+        }
+        _update.Header = label;
+        if (!items.Contains(_update))
+            items.Insert(items.Count - 2, _update); // above About and Quit
     }
 
     private static async Task Try(Func<Task> action)

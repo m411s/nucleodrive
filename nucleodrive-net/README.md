@@ -12,6 +12,10 @@ official `proton-drive` CLI. Not affiliated with Proton AG.
   red ! problem, amber ! needs you (sign in, or confirm deletions), faded – service not running.
 - **Settings**: sign in/out, install or update the `proton-drive` CLI (verified against Proton's
   published SHA-512), start at login, keep syncing in the background.
+- **Updates**: checks GitHub for a new release at start and twice a day (switch it off in Settings) and
+  shows it in Settings and the tray menu. The AppImage downloads the new version, checks it against the
+  release's `SHA256SUMS`, replaces itself and restarts (with the background service, if it runs the
+  AppImage). The .deb and `install.sh` get a link to the release.
 
 > [!WARNING]
 > **Use at your own risk.** Unofficial third-party app, not supported by Proton; for **personal,

@@ -5,6 +5,12 @@ minor versions may change behaviour.
 
 ## Unreleased
 
+- **Update checks:** NucleoDrive asks GitHub for the latest release a minute after it starts and every 12
+  hours, and shows a new version in Settings (NucleoDrive updates) and the tray menu. The AppImage updates
+  itself: it downloads the new AppImage, checks it against the release's `SHA256SUMS`, puts it in place of
+  the old file and restarts, along with the background service it runs. The .deb and `install.sh` get a
+  link to the release. Settings › Check for updates automatically switches the checks off.
+
 - Packages: AppStream metainfo (for software centres), a copyright file, a changelog and a `nucleodrivectl`
   man page in the .deb, and update information plus a `.zsync` file for the AppImage, so AppImageUpdate
   and Gear Lever can update it. The AppImage's `.DirIcon` link pointed at a file name with the wrong case.
