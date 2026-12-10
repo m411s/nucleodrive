@@ -3,6 +3,13 @@
 All notable changes to NucleoDrive (called pdrive up to 0.2.1). Versions follow [Semantic Versioning](https://semver.org); before 1.0,
 minor versions may change behaviour.
 
+## Unreleased
+
+- **Fix (AppImage):** the background service never started from the AppImage ("fusermount3: mount
+  failed: Operation not permitted"): its systemd hardening options imply no-new-privileges, which stops
+  the AppImage from mounting itself. The AppImage's service now runs without them (the .deb and
+  `install.sh` keep them), and the next start of the app rewrites a service file an older AppImage wrote.
+
 ## 0.4.0 — 2026-12-10
 
 - **Update checks:** NucleoDrive asks GitHub for the latest release a minute after it starts and every 12

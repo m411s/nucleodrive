@@ -28,7 +28,7 @@ Dependency scan (`dotnet list package --vulnerable --include-transitive`): **no 
 | Medium | **Readable config and state.** `~/.config/nucleodrive` and `~/.local/state/nucleodrive` were 0775/0664 under the default umask; they list your folders and what is synced where. | Folders 0700, files 0600 (config, state database), existing ones tightened at daemon start. |
 | Low | **Control socket peers.** The daemon trusted anyone who could connect. | It checks `SO_PEERCRED` and refuses other users, as defence in depth behind the 0700 runtime folder and 0600 socket. |
 | Low | **Undecryptable Drive names** would sync as placeholders ("(name unavailable) …") and be uploaded back as new files. | Kept online-only. |
-| Hardening | Service units | `NoNewPrivileges`, `LockPersonality`, `RestrictRealtime`, `RestrictSUIDSGID`, `SystemCallArchitectures=native` (install.sh, .deb, AppImage). |
+| Hardening | Service units | `NoNewPrivileges`, `LockPersonality`, `RestrictRealtime`, `RestrictSUIDSGID`, `SystemCallArchitectures=native` (install.sh, .deb). Not for the AppImage: in a user service each of them implies no-new-privileges, which stops the setuid `fusermount3` that mounts the AppImage, so its service couldn't start. |
 | Hardening | GitHub Actions referenced by movable tags | Pinned to commit SHAs (Dependabot keeps them current). Workflows already use least-privilege tokens and pass tag names through environment variables, not `${{ }}` in scripts. |
 
 ## Already in place

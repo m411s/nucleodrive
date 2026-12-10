@@ -56,7 +56,8 @@ Out of scope, please report these elsewhere:
 - Deletions go to the Drive trash or your desktop Trash, and large deletions wait for your confirmation.
 - Settings and state are readable only by you, and the control socket refuses other users.
 - The CLI is downloaded only from proton.me and checked against Proton's published SHA-512 checksum.
-- The background service runs with systemd hardening, and GitHub Actions are pinned to exact commits.
+- The background service runs with systemd hardening (installed with the .deb or install.sh; the AppImage's
+  service can't use it, see below), and GitHub Actions are pinned to exact commits.
 
 The full threat model, past findings and planned improvements are in
 [`nucleodrive-net/docs/SECURITY.md`](nucleodrive-net/docs/SECURITY.md). What NucleoDrive stores and sends is described in

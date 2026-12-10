@@ -60,10 +60,12 @@ integrate() {
   done
 
   if [ "$system_unit" = no ] && ours "$unit"; then
-    if ! grep -qF "ExecStart=\"$APPIMAGE\" daemon" "$unit" 2>/dev/null; then
-      mkdir -p "$(dirname "$unit")"
-      cat > "$unit" <<UNIT
-$MARK
+    # Rewritten when anything differs, so a unit from an older AppImage is brought up to date.
+    # No sandboxing options: the AppImage runtime mounts itself with the setuid fusermount3, and in a user
+    # service NoNewPrivileges, and every seccomp option (LockPersonality, RestrictRealtime, RestrictSUIDSGID,
+    # SystemCallArchitectures) since it implies no-new-privileges, stop that ("fusermount3: mount failed:
+    # Operation not permitted"), so the service never started. The .deb and install.sh units keep them.
+    content="$MARK
 [Unit]
 Description=Proton Drive sync and backup (unofficial, AppImage)
 
@@ -71,20 +73,16 @@ Description=Proton Drive sync and backup (unofficial, AppImage)
 Type=notify
 # The AppImage runtime is the main process; the daemon is its child.
 NotifyAccess=all
-ExecStart="$APPIMAGE" daemon
+ExecStart=\"$APPIMAGE\" daemon
 Restart=on-failure
 RestartSec=30
 TimeoutStopSec=60
-# Hardening that works for user services and doesn't get in the way of syncing your files.
-NoNewPrivileges=yes
-LockPersonality=yes
-RestrictRealtime=yes
-RestrictSUIDSGID=yes
-SystemCallArchitectures=native
 
 [Install]
-WantedBy=default.target
-UNIT
+WantedBy=default.target"
+    if [ "$(cat "$unit" 2>/dev/null)" != "$content" ]; then
+      mkdir -p "$(dirname "$unit")"
+      printf '%s\n' "$content" > "$unit"
       if [ "${NUCLEODRIVE_NO_SYSTEMD:-0}" != 1 ] && command -v systemctl >/dev/null 2>&1; then
         systemctl --user daemon-reload >/dev/null 2>&1 || true
         systemctl --user enable nucleodrive.service >/dev/null 2>&1 || true
