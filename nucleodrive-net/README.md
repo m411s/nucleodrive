@@ -95,7 +95,8 @@ builds `dist/nucleodrive_<version>_amd64.deb` and `dist/nucleodrive-<version>-x8
   can switch the tray and the service off per user. Don't combine it with `install.sh`; run
   `./uninstall.sh` first.
 - **AppImage**: `chmod +x nucleodrive-*.AppImage`, then run it. `… daemon` runs the service, `… ctl ARGS` is
-  `nucleodrivectl`. The first launch sets up the background service, the login entry and a menu entry
+  `nucleodrivectl`; a symlink named `nucleodrivectl` to the AppImage works as the command itself
+  (`ln -s ~/Applications/nucleodrive.AppImage ~/.local/bin/nucleodrivectl`). The first launch sets up the background service, the login entry and a menu entry
   pointing at the AppImage file (updated if you move it; never touching an install.sh/.deb setup).
   `NUCLEODRIVE_NO_INTEGRATION=1` skips that.
 - Building the AppImage downloads appimagetool 1.9.1 once into `.tools/` (checked against its pinned SHA-256).

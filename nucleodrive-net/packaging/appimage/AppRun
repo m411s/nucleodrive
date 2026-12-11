@@ -4,6 +4,8 @@
 #   NucleoDrive.AppImage daemon          the sync/backup service (what the systemd unit runs)
 #   NucleoDrive.AppImage ctl ARGS…       nucleodrivectl
 #   NucleoDrive.AppImage integrate       set up the background service and login entry, then exit
+#   nucleodrivectl ARGS…                 the same as "ctl ARGS…", through a symlink of that name to the
+#                                        AppImage, e.g. ln -s ~/Applications/nucleodrive.AppImage ~/.local/bin/nucleodrivectl
 #
 # When the app starts it sets up, once, a systemd user service and a login (autostart) entry that
 # point at this AppImage file, so sync keeps running in the background. Files written by an earlier
@@ -128,6 +130,11 @@ StartupWMClass=nucleodrive
 DESK
   fi
 }
+
+# Started through a symlink named nucleodrivectl: the AppImage runtime passes that name as $ARGV0.
+case "$(basename -- "${ARGV0:-}")" in
+  nucleodrivectl) exec "$LIB/nucleodrivectl" "$@" ;;
+esac
 
 case "${1:-}" in
   daemon) shift; exec "$LIB/nucleodrive-daemon" "$@" ;;
