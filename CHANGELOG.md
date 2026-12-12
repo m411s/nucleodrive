@@ -3,7 +3,7 @@
 All notable changes to NucleoDrive (called pdrive up to 0.2.1). Versions follow [Semantic Versioning](https://semver.org); before 1.0,
 minor versions may change behaviour.
 
-## Unreleased
+## 0.4.2 — 2026-12-12
 
 - AppImage: a symlink named `nucleodrivectl` to the AppImage runs `nucleodrivectl`
   (`ln -s ~/Applications/nucleodrive.AppImage ~/.local/bin/nucleodrivectl`), so the command works
