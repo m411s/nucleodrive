@@ -2,22 +2,23 @@ using System.IO.Enumeration;
 
 namespace NucleoDrive.Sync;
 
-public sealed record ScanResult(Dictionary<string, FileSig> Files, DateTimeOffset? NextMatureAt);
+public sealed record ScanResult(Dictionary<string, FileSig> Files, DateTimeOffset? NextMatureAt, IReadOnlyList<string> Errors);
 
 public static class Scanner
 {
     /// <summary>Regular files under <paramref name="root"/> keyed by '/'-separated relative path.
-    /// Skips excluded names (files and folders), symlinks, unreadable entries, and files modified
+    /// Skips excluded names (files and folders), symlinks, and files modified
     /// less than <paramref name="minAge"/> ago; <see cref="ScanResult.NextMatureAt"/> says when the
     /// earliest of those becomes old enough, so the caller can scan again then.</summary>
     public static ScanResult Scan(string root, IReadOnlyList<string> exclude, TimeSpan minAge, DateTimeOffset? now = null)
     {
+        var errors = new List<string>();
         var files = new Dictionary<string, FileSig>(StringComparer.Ordinal);
         var t = now ?? DateTimeOffset.UtcNow;
         DateTimeOffset? nextMature = null;
         var pending = new Stack<(DirectoryInfo Dir, string Rel)>();
         pending.Push((new DirectoryInfo(root), ""));
-        var opts = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0, RecurseSubdirectories = false };
+        var opts = new EnumerationOptions { IgnoreInaccessible = false, AttributesToSkip = 0, RecurseSubdirectories = false };
 
         while (pending.TryPop(out var current))
         {
@@ -28,6 +29,7 @@ public static class Scanner
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
+                errors.Add($"Cannot scan {current.Dir.FullName}: {e.Message}");
                 continue;
             }
             foreach (var entry in entries)
@@ -57,11 +59,11 @@ public static class Scanner
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    // vanished or unreadable since the listing; next scan will see it
+                    errors.Add($"Cannot inspect {entry.FullName}: {e.Message}");
                 }
             }
         }
-        return new ScanResult(files, nextMature);
+        return new ScanResult(files, nextMature, errors);
     }
 
     public static bool IsExcluded(string name, IReadOnlyList<string> exclude)

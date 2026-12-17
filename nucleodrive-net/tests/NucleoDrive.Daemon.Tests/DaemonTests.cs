@@ -7,6 +7,17 @@ namespace NucleoDrive.Daemon.Tests;
 // Ports proton-drive-gui/test_daemon.py, plus IPC, watcher, sign-in and migration checks.
 public sealed class DaemonTests : IAsyncLifetime
 {
+    [Fact]
+    public void PartialScanPreservesOtherFoldersDeadline()
+    {
+        var a = DateTimeOffset.UnixEpoch.AddSeconds(5);
+        var b = a.AddSeconds(3);
+        Assert.Equal(a, SyncWorker.NextDeadline(false, a, null));
+        Assert.Equal(a, SyncWorker.NextDeadline(false, a, b));
+        Assert.Equal(a, SyncWorker.NextDeadline(false, b, a));
+        Assert.Null(SyncWorker.NextDeadline(true, a, null));
+    }
+
     private readonly DaemonFixture _d = new();
     private static CancellationToken Ct => DaemonFixture.Ct;
 

@@ -36,6 +36,7 @@ public static class SyncEngine
                 continue;
             }
             var scan = Scanner.Scan(local, cfg.Exclude, cfg.MinAge);
+            errors.AddRange(scan.Errors);
             if (scan.NextMatureAt is { } m && (nextMature is null || m < nextMature))
                 nextMature = m;
             var known = state.GetFolder(local, folder.RemoteRoot);

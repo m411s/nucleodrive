@@ -188,6 +188,10 @@ public sealed class SyncWorker : BackgroundService
         }
     }
 
+    // A partial scan cannot cancel a deadline set by a different folder.
+    internal static DateTimeOffset? NextDeadline(bool full, DateTimeOffset? pending, DateTimeOffset? scanned) =>
+        full || pending is null || scanned < pending ? scanned : pending;
+
     private async Task CycleAsync(CancellationToken stopping)
     {
         var now = DateTimeOffset.UtcNow;
@@ -242,7 +246,7 @@ public sealed class SyncWorker : BackgroundService
                 throttle: p.CliLine is not null));
 
             var result = await SyncEngine.RunOnceAsync(_cfg, client, _state, progress, full ? null : folders, runCts.Token);
-            _nextMature = result.NextMatureAt;
+            _nextMature = NextDeadline(full, _nextMature, result.NextMatureAt);
 
             if (result.Cancelled)
             {

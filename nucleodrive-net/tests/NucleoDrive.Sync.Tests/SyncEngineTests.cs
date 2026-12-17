@@ -42,6 +42,22 @@ public sealed class SyncEngineTests : IDisposable
         SyncEngine.RunOnceAsync(_cfg, client ?? _fake.Client(), _state, progress, null, ct ?? Ct);
 
     [Fact]
+    public async Task ReportUnreadableDirectory()
+    {
+        if (!OperatingSystem.IsLinux() || Environment.UserName == "root") return;
+        var sub = Path.Combine(_src, "sub");
+        var mode = File.GetUnixFileMode(sub);
+        try {
+            File.SetUnixFileMode(sub, UnixFileMode.None);
+            Assert.Throws<UnauthorizedAccessException>(() => Directory.GetFiles(sub));
+            var r = await Run();
+            Assert.Equal(1, r.Uploaded);
+            Assert.False(r.Ok);
+            Assert.Contains(sub, Assert.Single(r.Errors));
+        } finally { File.SetUnixFileMode(sub, mode); }
+    }
+
+    [Fact]
     public async Task First_run_uploads_and_excludes()
     {
         var r = await Run();
