@@ -135,8 +135,9 @@ src/NucleoDrive.Daemon   Worker Service (systemd notify), single-instance flock,
 src/NucleoDrive.Ctl      nucleodrivectl
 src/NucleoDrive.App      Avalonia app: browser, sync and backup pages, tray, single instance
 tests/              xUnit v3; NucleoDrive.FakeCli stands in for proton-drive
-docs/cli-notes.md   what is (not yet) verified against the real CLI
 ```
+
+What is (not yet) verified against the real CLI is in [cli-notes.md](../docs/cli-notes.md).
 
 The daemon socket is `$XDG_RUNTIME_DIR/nucleodrive/daemon.sock` (mode 0600). Override paths with
 `NUCLEODRIVE_CONFIG_DIR`, `NUCLEODRIVE_STATE_DIR` and `NUCLEODRIVE_RUNTIME_DIR`.
@@ -160,9 +161,9 @@ your Drive or settings.
 What the Proton Drive CLI can't do, for users: see
 [Limits of the Proton Drive CLI](../README.md#limits-of-the-proton-drive-cli). For developers:
 
-Planned work is in `docs/ROADMAP.md` (next up: sync status in the file manager).
+Planned work is in the [roadmap](../docs/roadmap.md) (next up: sync status in the file manager).
 
-- Built and checked against cli-drive 0.9.0 (`docs/cli-notes.md`). The CLI's JSON and messages are
+- Built and checked against cli-drive 0.9.0 ([notes](../docs/cli-notes.md)). The CLI's JSON and messages are
   undocumented, so a newer CLI may need small adjustments there. Changed files become new revisions
   (`conflict_strategy`, default `create-new-revision`), so old versions stay in Drive's version history.
 - The CLI prints no progress when it isn't attached to a terminal, so progress is per file and

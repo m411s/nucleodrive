@@ -32,19 +32,30 @@ Formerly called pdrive: upgrading keeps your settings and sync state.
 > authors accept **no responsibility for any data loss** or other damage (see [LICENSE](LICENSE)). Keep
 > backups of anything you can't afford to lose.
 
-## Get it
+## Status
+
+In development, before version 1.0: minor versions may change behaviour. See the [changelog](CHANGELOG.md) for what's new
+and the [roadmap](docs/roadmap.md) for what's planned.
+
+## Quick start
+
+Download the .deb or the AppImage (x86_64) from the
+[latest release](https://github.com/m411s/nucleodrive/releases/latest):
+
+- **.deb** (Debian/Ubuntu): `sudo apt install ./nucleodrive_*.deb`
+- **AppImage**: `chmod +x nucleodrive-*.AppImage`, then run it
+
+Or build and install it for your user (needs the .NET 10 SDK):
 
 ```bash
 cd nucleodrive-net
 ./install.sh
 ```
 
-That builds and installs for your user (needs the .NET 10 SDK). To build a `.deb` and an AppImage
-instead, run `./package.sh`. Then choose folders on the app's **Sync** page, or run
+Then choose folders on the app's **Sync** page, or run
 `nucleodrivectl sync add Documents`.
 
-Everything else (how sync behaves, safety rules, configuration, development) is in
-**[nucleodrive-net/README.md](nucleodrive-net/README.md)**.
+How sync behaves, its safety rules and the configuration are in the **[app guide](nucleodrive-net/README.md)**.
 
 ## Limits of the Proton Drive CLI
 
@@ -66,6 +77,26 @@ password and encryption in Proton's hands, but the CLI has limits NucleoDrive ca
 - **Signing in needs a browser and a system keyring** (GNOME Keyring, KWallet, …), where the CLI keeps the
   session.
 
+## Development
+
+The app is in [`nucleodrive-net/`](nucleodrive-net): .NET 10 and Avalonia, with a sync and backup daemon (systemd user
+service), `nucleodrivectl`, a desktop app with tray, tests, and install and packaging scripts. Run the tests with
+`./test.sh` in that folder. See the app guide for the [layout](nucleodrive-net/README.md#layout) and
+[development](nucleodrive-net/README.md#develop), and [Releases](docs/deployment.md) for publishing a version.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [App guide](nucleodrive-net/README.md) | Sync, installation, configuration and development |
+| [Changelog](CHANGELOG.md) | Changes in each version |
+| [Roadmap](docs/roadmap.md) | Planned and completed work |
+| [Releases](docs/deployment.md) | Publishing and verifying a version |
+| [Security review](docs/security-review.md) | Threat model, findings and controls |
+| [Privacy policy](PRIVACY.md) | What is stored and sent |
+| [CLI notes](docs/cli-notes.md) | What was checked against the real Proton Drive CLI |
+| [Performance review](docs/performance.md) | Measurements and optimisations |
+
 ## Privacy and security
 
 NucleoDrive collects nothing: no telemetry, analytics or crash reports. Your files go only to Proton, encrypted
@@ -73,15 +104,7 @@ by Proton's CLI, and NucleoDrive never sees your password. Details in **[PRIVACY
 
 Found a security problem? Please report it privately, as described in **[SECURITY.md](SECURITY.md)**.
 
-## What's in this repository
-
-| Folder | What it is |
-|---|---|
-| [`nucleodrive-net/`](nucleodrive-net) | **The app**: .NET 10 + Avalonia. Sync/backup daemon (systemd user service), `nucleodrivectl`, desktop app with tray, tests, install and packaging scripts. |
-
-Plans: [nucleodrive-net/docs/ROADMAP.md](nucleodrive-net/docs/ROADMAP.md). What was checked against the real CLI:
-[nucleodrive-net/docs/cli-notes.md](nucleodrive-net/docs/cli-notes.md).
-
 ## Licence
 
 [MIT](LICENSE) for NucleoDrive's own code. "Proton" and "Proton Drive" are trademarks of Proton AG.
+Third-party components: [THIRD-PARTY-NOTICES.md](nucleodrive-net/THIRD-PARTY-NOTICES.md).

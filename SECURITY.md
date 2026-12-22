@@ -45,20 +45,7 @@ Out of scope, please report these elsewhere:
   [bug bounty programme](https://proton.me/security/bug-bounty);
 - problems that need malware already running as your user, or root access.
 
-## How NucleoDrive protects you
+## More information
 
-- Your Proton password never passes through NucleoDrive. You sign in in your browser, and the CLI keeps the
-  session in your system keyring.
-- Files are encrypted by Proton's CLI on your computer before upload.
-- The CLI is run with an argument list, never through a shell, and file names are passed after `--`, so
-  a name like `--help` can never be read as an option.
-- Sync never follows or writes through symbolic links, and never writes outside the sync folder.
-- Deletions go to the Drive trash or your desktop Trash, and large deletions wait for your confirmation.
-- Settings and state are readable only by you, and the control socket refuses other users.
-- The CLI is downloaded only from proton.me and checked against Proton's published SHA-512 checksum.
-- The background service runs with systemd hardening (installed with the .deb or install.sh; the AppImage's
-  service can't use it, see below), and GitHub Actions are pinned to exact commits.
-
-The full threat model, past findings and planned improvements are in
-[`nucleodrive-net/docs/SECURITY.md`](nucleodrive-net/docs/SECURITY.md). What NucleoDrive stores and sends is described in
-[PRIVACY.md](PRIVACY.md).
+The [security review](docs/security-review.md) has the threat model, existing controls, past findings and proposed
+improvements. What NucleoDrive stores and sends is described in [PRIVACY.md](PRIVACY.md).

@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 10 December 2026*
+*Last updated: 2026-12-10*
 
 NucleoDrive is an open-source, unofficial Linux client for Proton Drive. It's a volunteer project, not a company,
 and it has no servers of its own.

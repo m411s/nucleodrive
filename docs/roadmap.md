@@ -1,4 +1,4 @@
-# Planned
+# Roadmap
 
 ## Priority 1: sync status in the file manager (Ubuntu first)
 
@@ -49,7 +49,7 @@ translated yet.
   hard-coded strings and texts too long for their space. German is often around 30% longer than English,
   so check the sidebar, the buttons and the segmented switches.
 - **Other languages later:** with the strings in `.resx`, more languages can come from contributors,
-  e.g. through Weblate's free hosting for open-source projects once the repository is public.
+  e.g. through Weblate's free hosting for open-source projects.
 
 ## Ideas
 
@@ -86,7 +86,7 @@ These parts are Linux-specific and need a counterpart:
 Sync rules that matter more there:
 
 - **Case-insensitive file systems** (NTFS, APFS by default): `Report.pdf` and `report.pdf` on Drive map to one
-  local file. Detect and keep one online-only with a warning (same work as the NFC/NFD item in SECURITY.md).
+  local file. Detect and keep one online-only with a warning (same work as the NFC/NFD item in the [security review](security-review.md#proposed-improvements)).
 - **Windows names**: `< > : " | ? *`, trailing dots or spaces and reserved names (`CON`, `NUL`, `COM1`…) can't
   exist locally; keep such items online-only. Long paths need `\\?\` or the long-path setting.
 - **Symlinks/junctions and reparse points** (OneDrive placeholders, etc.) must be ignored like symlinks today.
@@ -98,13 +98,14 @@ autostart, open folder), add CI runners for both systems, and start with Windows
 
 ## Distribution: Flatpak, Snap, APT repository, stores
 
-Today: `package.sh` builds a .deb and an AppImage locally (see README). Getting NucleoDrive to other people
+Today: `package.sh` builds a .deb and an AppImage locally, and CI publishes both on
+[GitHub Releases](deployment.md). Getting NucleoDrive to other people
 needs the groundwork below first, then one item per channel.
 
 ### Groundwork (needed by every channel)
 
-- **Licence.** Done: MIT (`LICENSE`). Packages still need it shipped as `/usr/share/doc/nucleodrive/copyright`
-  (.deb) and in the AppStream metainfo (`<project_license>MIT</project_license>`).
+- **Licence.** Done: MIT (`LICENSE`), shipped in the .deb as `/usr/share/doc/nucleodrive/copyright` and named in the
+  AppStream metainfo.
 - **Name and identity.** Stores reject anything that looks official. Keep "nucleodrive — unofficial client for
   Proton Drive"; never use Proton's logo or a `me.proton.*` / `ch.proton.*` ID. App ID e.g.
   `io.github.<owner>.nucleodrive` (Flathub requires that you control that domain, i.e. the GitHub account).
@@ -113,13 +114,12 @@ needs the groundwork below first, then one item per channel.
   then, don't bundle it: keep downloading it from proton.me, either with Settings › Install the CLI, which
   works inside sandboxes because it writes to `$XDG_DATA_HOME`, or with Flatpak `extra-data` (URL + SHA-256
   from Proton's release index).
-- **AppStream metainfo** (`<app-id>.metainfo.xml`): summary, description, screenshots, releases,
+- **AppStream metainfo.** Done in 0.4.0 (`<app-id>.metainfo.xml`): summary, description, screenshots, releases,
   content rating, `<developer>`, launchable. GNOME Software, KDE Discover and Flathub all show it. The
-  .deb and AppImage should ship it too.
-- **Versioned releases.** Real versions instead of `0.1.0~git…`, git tags, a changelog.
-- **CI** (GitHub Actions). Run `test.sh` on every push. On a tag, build the .deb and AppImage for
-  amd64 and arm64 and attach them to a GitHub Release. Add zsync update info to the AppImage, so
-  AppImageUpdate and Gear Lever can update it.
+  .deb and AppImage ship it too.
+- **Versioned releases.** Done: versions, git tags and a changelog.
+- **CI** (GitHub Actions). Done for amd64: `test.sh` runs on every push to `main` and every pull request. A tag builds
+  the .deb and AppImage and attaches them to a GitHub Release, with zsync update info. Still to do: arm64.
 - **Screenshots** of the Files, Sync and Settings pages, for every store page (`NUCLEODRIVE_SCREENSHOTS=dir` renders them).
 
 ### Flatpak / Flathub
@@ -180,7 +180,7 @@ needs the groundwork below first, then one item per channel.
 
 - 2026-11-17: **Packages**: `package.sh` builds a .deb (system-wide; user service enabled for everyone)
   and an AppImage (sets up its own service and login entry on first launch).
-- 2026-11-17: **Redesign**: sidebar navigation with a live status, breadcrumbs, cached folder listings, folder toggles that apply immediately, cards with line icons, light/dark themes, cross-fades; the window is released when closed to the tray. **Security review** (see docs/SECURITY.md).
+- 2026-11-17: **Redesign**: sidebar navigation with a live status, breadcrumbs, cached folder listings, folder toggles that apply immediately, cards with line icons, light/dark themes, cross-fades; the window is released when closed to the tray. **Security review** (see the [security review](security-review.md)).
 - 2026-11-17: **Settings page**: Proton account (sign in/out), the proton-drive CLI (install/update
   from Proton's release index with SHA-512 verification, into `~/.local/share/nucleodrive/cli`, linked as
   `~/.local/bin/proton-drive`), start the tray at login, keep the background service running.
