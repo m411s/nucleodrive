@@ -89,6 +89,7 @@ service), `nucleodrivectl`, a desktop app with tray, tests, and install and pack
 | Document | Contents |
 |---|---|
 | [App guide](nucleodrive-net/README.md) | Sync, installation, configuration and development |
+| [Architecture](docs/architecture.md) | Structure, sync flow, stored data and risks |
 | [Changelog](CHANGELOG.md) | Changes in each version |
 | [Roadmap](docs/roadmap.md) | Planned and completed work |
 | [Releases](docs/deployment.md) | Publishing and verifying a version |
