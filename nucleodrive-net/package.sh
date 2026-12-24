@@ -29,7 +29,9 @@ esac
 
 commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 VERSION="${VERSION:-0.1.0~git$(date +%Y%m%d).$commit}"
+# Debian sorts ~rc before the corresponding final release.
 FILE_VERSION="${VERSION//\~/-}"
+VERSION="${VERSION/-/\~}"
 MAINTAINER="${MAINTAINER:-NucleoDrive (unofficial Proton Drive client) <nucleodrive@localhost>}"
 
 BUILD="$DIR/dist/build"

@@ -1,5 +1,5 @@
 # Builds the .deb and AppImage with package.sh.
-#   - Push a tag like v0.2.0  → tests, packages, and a GitHub Release with both files, the AppImage's
+#   - Push a tag like v0.2.0  → tests, packages, and a draft GitHub Release with both files, the AppImage's
 #     .zsync update file and SHA256SUMS.
 #   - Run it by hand (Actions › Release › Run workflow) → tests and packages only, kept as a
 #     downloadable workflow artifact; no release is created.
@@ -26,6 +26,9 @@ jobs:
         working-directory: nucleodrive-net
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -36,7 +39,8 @@ jobs:
         run: |
           if [ "${GITHUB_REF_TYPE}" = tag ]; then
             v="${GITHUB_REF_NAME#v}"
-            case "$v" in [0-9]*) ;; *) echo "Tag must look like v1.2.3, got ${GITHUB_REF_NAME}" >&2; exit 1 ;; esac
+            python3 ../.github/scripts/version_policy.py --current-tag "$v"
+            git merge-base --is-ancestor HEAD origin/main
           else
             v="0.0.0~ci$(date -u +%Y%m%d).${GITHUB_SHA::7}"
           fi
@@ -55,18 +59,31 @@ jobs:
           MAINTAINER: "NucleoDrive (unofficial Proton Drive client) <noreply@github.com>"
         run: |
           ./package.sh
+      - name: Generate SPDX inventory
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          path: .
+          format: spdx-json
+          output-file: nucleodrive-net/dist/sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Checksums
+        run: |
           cd dist
-          sha256sum *.deb *.AppImage > SHA256SUMS
-          ls -l *.deb *.AppImage *.zsync SHA256SUMS
+          sha256sum -- *.deb *.AppImage *.zsync sbom.spdx.json > SHA256SUMS
+          ls -l -- *.deb *.AppImage *.zsync SHA256SUMS
 
       - name: Check the packages
         run: |
           cd dist
-          dpkg-deb -I *.deb | grep -E "Package|Version|Architecture"
-          chmod +x *.AppImage
-          ./*.AppImage --appimage-extract >/dev/null
+          packages=(./*.deb)
+          images=(./*.AppImage)
+          test "${#packages[@]}" = 1 && test "${#images[@]}" = 1 || exit 1
+          dpkg-deb -I "${packages[0]}" | grep -E "Package|Version|Architecture"
+          chmod +x "${images[0]}"
+          "${images[0]}" --appimage-extract >/dev/null
           test -f squashfs-root/usr/share/metainfo/io.github.m411s.nucleodrive.metainfo.xml
-          dpkg-deb -c *.deb | grep -E "usr/share/(doc/nucleodrive/copyright|man/man1/nucleodrivectl.1.gz|metainfo/)"
+          dpkg-deb -c "${packages[0]}" | grep -E "usr/share/(doc/nucleodrive/copyright|man/man1/nucleodrivectl.1.gz|metainfo/)"
           test -x squashfs-root/usr/lib/nucleodrive/nucleodrive-daemon
           test -f squashfs-root/usr/share/nucleodrive/icons/tray-idle.png
           ./squashfs-root/AppRun ctl --help >/dev/null
@@ -81,6 +98,9 @@ jobs:
           subject-path: |
             nucleodrive-net/dist/*.deb
             nucleodrive-net/dist/*.AppImage
+            nucleodrive-net/dist/*.zsync
+            nucleodrive-net/dist/sbom.spdx.json
+            nucleodrive-net/dist/SHA256SUMS
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -89,6 +109,7 @@ jobs:
             nucleodrive-net/dist/*.deb
             nucleodrive-net/dist/*.AppImage
             nucleodrive-net/dist/*.zsync
+            nucleodrive-net/dist/sbom.spdx.json
             nucleodrive-net/dist/SHA256SUMS
           if-no-files-found: error
 
@@ -111,7 +132,7 @@ jobs:
         run: |
           prerelease=""
           case "$TAG" in *-*) prerelease="--prerelease" ;; esac   # v1.0.0-beta.1 etc.
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "NucleoDrive $TAG" \
+          gh release create "$TAG" --draft --verify-tag dist/* --repo "$GITHUB_REPOSITORY" --title "NucleoDrive $TAG" \
             --generate-notes $prerelease --notes "$(cat <<'EOF'
           Unofficial Linux client for Proton Drive. Not affiliated with Proton AG.
           For personal, non-commercial use, at your own risk: provided "as is", with no responsibility for any data loss. Keep backups.

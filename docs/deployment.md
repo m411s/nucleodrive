@@ -12,7 +12,8 @@ or an AppImage for x86_64. To build packages locally, see
 4. Push a tag such as `v0.4.2`. A tag with a hyphen, such as `v1.0.0-beta.1`, becomes a prerelease.
 
 The [release workflow](../.github/workflows/release.yml) then runs the tests, builds and checks both packages, signs
-their build provenance and creates the GitHub Release. Installed AppImages offer the latest release as an update.
+their build provenance and creates a draft. Check the SPDX inventory, checksums and packages before publishing.
+Use stable, alpha.N, beta.N or rc.N tags on reviewed main commits. Debian packages map the suffix separator to `~` so prereleases sort before stable. Installed AppImages offer the latest release as an update.
 
 To try the packaging without publishing, run the workflow by hand (**Actions › Release › Run workflow**). It keeps the
 packages as a workflow artifact and creates no release.
