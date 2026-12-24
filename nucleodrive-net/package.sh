@@ -29,7 +29,9 @@ esac
 
 commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 VERSION="${VERSION:-0.1.0~git$(date +%Y%m%d).$commit}"
+# Debian sorts ~rc before the corresponding final release.
 FILE_VERSION="${VERSION//\~/-}"
+VERSION="${VERSION/-/\~}"
 MAINTAINER="${MAINTAINER:-NucleoDrive (unofficial Proton Drive client) <nucleodrive@localhost>}"
 
 BUILD="$DIR/dist/build"
@@ -179,7 +181,8 @@ SH
   chmod 755 "$root/DEBIAN/postinst" "$root/DEBIAN/prerm"
   normalize_modes "$root"
 
-  local out="$DIR/dist/nucleodrive_${VERSION}_${DEB_ARCH}.deb"
+  # GitHub renames release files with special characters, so the file name has no "~".
+  local out="$DIR/dist/nucleodrive_${FILE_VERSION}_${DEB_ARCH}.deb"
   dpkg-deb --build --root-owner-group -Zxz "$root" "$out" >/dev/null
   echo "    $out ($(du -h "$out" | cut -f1))"
 }
