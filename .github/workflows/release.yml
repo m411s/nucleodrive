@@ -39,7 +39,7 @@ jobs:
         run: |
           if [ "${GITHUB_REF_TYPE}" = tag ]; then
             v="${GITHUB_REF_NAME#v}"
-            python3 ../.github/scripts/version_policy.py --current-tag "$v"
+            python3 ../.github/scripts/version_policy.py --current-tag -- "$v"
             git merge-base --is-ancestor HEAD origin/main
           else
             v="0.0.0~ci$(date -u +%Y%m%d).${GITHUB_SHA::7}"
@@ -79,6 +79,14 @@ jobs:
           packages=(./*.deb)
           images=(./*.AppImage)
           test "${#packages[@]}" = 1 && test "${#images[@]}" = 1 || exit 1
+          actual=$(dpkg-deb -f "${packages[0]}" Version)
+          expected="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$actual" = "${expected/-/\~}"
+            if [[ "$expected" == *-* ]]; then
+              dpkg --compare-versions "$actual" lt "${expected%%-*}"
+            fi
+          fi
           dpkg-deb -I "${packages[0]}" | grep -E "Package|Version|Architecture"
           chmod +x "${images[0]}"
           "${images[0]}" --appimage-extract >/dev/null
