@@ -122,26 +122,49 @@ jobs:
           if-no-files-found: error
 
   release:
+    concurrency:
+      group: release-assets-${{ github.ref_name }}
+      cancel-in-progress: false
     if: github.ref_type == 'tag'
     needs: package
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - name: Keep an existing draft or release unchanged
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # API failures must never look like an empty release list.
+          set -o pipefail
+          state=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | [.tag_name, (if .draft then "draft" else "published" end)] | @tsv' |
+            awk -F'\t' -v tag="$TAG" '$1 == tag {print $2}' | sort -u | paste -sd, -)
+          case "$state" in
+            "") ;;
+            published)
+              echo "::notice::$TAG is already published. Its files stay as they are."
+              echo "skip=true" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::error::A draft for $TAG already exists. Review and publish it, or delete it to build again."
+              exit 1 ;;
+          esac
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.existing.outputs.skip != 'true'
         with:
           path: dist
           merge-multiple: true
 
       - name: Create the GitHub Release
+        if: steps.existing.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          prerelease=""
-          case "$TAG" in *-*) prerelease="--prerelease" ;; esac   # v1.0.0-beta.1 etc.
           gh release create "$TAG" --draft --verify-tag dist/* --repo "$GITHUB_REPOSITORY" --title "NucleoDrive $TAG" \
-            --generate-notes $prerelease --notes "$(cat <<'EOF'
+            --generate-notes --notes "$(cat <<'EOF'
           Unofficial Linux client for Proton Drive. Not affiliated with Proton AG.
           For personal, non-commercial use, at your own risk: provided "as is", with no responsibility for any data loss. Keep backups.
 
