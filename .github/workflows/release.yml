@@ -60,7 +60,7 @@ jobs:
         run: |
           ./package.sh
       - name: Generate SPDX inventory
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           path: .
           format: spdx-json
